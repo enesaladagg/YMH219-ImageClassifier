@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+
+# Veri seti ve eğitim çıktıları yerelde üretilir
+Dataset/
+*.pb
+Models/*.zip
+Models/model_metadata.json
