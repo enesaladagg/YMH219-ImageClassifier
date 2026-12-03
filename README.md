@@ -15,15 +15,25 @@ ML.NET ile görüntü sınıflandırma yapan Windows Forms uygulaması. Etiketli
 
 | Bilgi | Değer |
 |---|---|
-| Veri seti | Uygulamanın GDI+ ile ürettiği demo set (veya kendi fotoğraf klasörleriniz) |
-| Kategori sayısı | 4 (`Daire`, `Kare`, `Ucgen`, `Yildiz`), kategori başına 35 görüntü |
-| Bölme | `TrainTestSplit` ile yaklaşık %80 eğitim / %20 doğrulama (109 / 31) |
+| Kategori sayısı | 24, toplam 933 görüntü (kategori başına 33-40) |
+| Bölme | `TrainTestSplit` ile yaklaşık %80 eğitim / %20 doğrulama (736 / 197) |
 | Mimari | MobileNetV2 (transfer öğrenmesi) |
 | Donanım | CPU: Intel Core i7-13700HX (GPU kullanılmadı) |
-| Doğrulama başarımı | MicroAccuracy %100, MacroAccuracy %100 |
-| Eğitim süresi | İlk eğitim yaklaşık 3 dakika (ağırlık indirme dâhil), sonraki yaklaşık 10 saniye |
+| Doğrulama başarımı | MicroAccuracy %98,5, MacroAccuracy %97,2 |
+| Ayrı test | Eğitimde kullanılmayan 100 görüntüde 97 doğru (şekiller hariç 20 sınıf, sınıf başına 5) |
+| Eğitim süresi | Yaklaşık 30 saniye (12 iş parçacığıyla; ağırlıklar önceden indirilmişken) |
 
-Bu başarım sentetik şekiller içindir ve gerçek fotoğraflar için bir ölçü değildir. Doğrulama kümesi eğitim sırasında erken durdurma için de kullanıldığından skor bir miktar iyimser olabilir. Her eğitimden sonra ayrıntılar `Models/model_metadata.json` dosyasına yazılır.
+| Grup | Kategoriler | Kaynak |
+|---|---|---|
+| Meyve | `Elma`, `Muz`, `Cilek` | [Fruits-360](https://github.com/fruits-360/fruits-360-100x100), Mihai Oltean, CC BY-SA 4.0 |
+| Sebze | `Domates`, `Salatalik`, `Patates` | Fruits-360 |
+| Hayvan | `Fil`, `Kelebek`, `Yunus`, `Panda` | [Caltech-101](https://data.caltech.edu/records/mzrjq-6wc02), CC BY 4.0 |
+| Şekil | `Daire`, `Kare`, `Ucgen`, `Yildiz` | Uygulamanın demo veri seti üreticisi |
+| Rakam | `Rakam-0` ... `Rakam-9` | Bilgisayardaki yazı tipleriyle üretilen basılı rakamlar |
+
+Veri seti depoya eklenmez. Depodan yalnızca 4 şekil sınıfı uygulama içinden yeniden üretilebilir; diğer sınıflar için görüntüleri yukarıdaki kaynaklardan `Dataset/` altına koymak gerekir. Ekran görüntülerinde bu kaynaklardan örnek görüntüler yer alır.
+
+Fruits-360 görüntüleri aynı nesnenin farklı açılardan, düz beyaz zeminde çekimleridir; bu yüzden skorlar günlük hayattaki fotoğraflar için iyimserdir. Doğrulama kümesi eğitim sırasında erken durdurma için de kullanılır. Her eğitimden sonra ayrıntılar `Models/model_metadata.json` dosyasına yazılır.
 
 ## Kurulum ve Çalıştırma
 
@@ -56,6 +66,7 @@ Demo veri seti ile kendi klasörleriniz aynı `Dataset/` altında durursa hepsi 
 - Tekli tahmin, `PictureBox` önizleme, sürükle-bırak, `% Güven`
 - Görüntü bilgisi: çözünürlük, dosya boyutu, biçim, tahmin süresi (ms)
 - Tüm sınıfların olasılıklarını gösteren GDI+ çubuk grafik
+- Görüntünün baskın rengi (modelden bağımsız, piksellerden hesaplanır)
 - Güven %60'ın altındaysa veya ilk iki sınıf farkı %15'ten azsa **Düşük Güven / Kararsız Tahmin** uyarısı
 - İlerleme çubuğu ve iptal destekli klasör toplu taraması (küçük önizlemeli tablo)
 - CSV / JSON denetim raporu
@@ -85,6 +96,9 @@ Demo veri seti ile kendi klasörleriniz aynı `Dataset/` altında durursa hepsi 
 ## Bilinen Sınırlamalar / Geliştirme Notları
 
 - Model yalnızca öğrendiği sınıflar arasından seçim yapar; ilgisiz bir görüntüye de yüksek güvenle etiket verebilir.
+- Çizim tarzındaki bazı görüntüler karışabilir (testte bir kelebek çizimi `Rakam-8` olarak tanındı).
+- Rakam tanıma basılı rakamlar içindir; el yazısıyla eğitilmedi.
+- Baskın renk, karmaşık arka planlı fotoğraflarda yanıltıcı olabilir.
 - Eğitim başladıktan sonra iptal edilemez.
 - İlk eğitimde ML.NET, MobileNetV2 ağırlıklarını internetten indirir.
 - Yalnızca 64 bit Windows ve CPU ile denenmiştir.
