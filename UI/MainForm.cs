@@ -154,7 +154,7 @@ public partial class MainForm : Form
 
         labelPrediction.Text = $"{result.PredictedLabel}  —  % Güven: {result.Confidence * 100:F1}";
         labelWarning.Visible = result.IsUncertain;
-        labelImageInfo.Text += $"   Tahmin süresi: {result.ElapsedMilliseconds:F0} ms";
+        labelImageInfo.Text += $"   Tahmin süresi: {result.ElapsedMilliseconds:F0} ms\nBaskın renk: {result.DominantColor}";
         chartPanel.SetValues(result.Probabilities);
     }
 
@@ -385,6 +385,19 @@ public partial class MainForm : Form
         if (!IsDisposed)
         {
             textLog.AppendText($"[{DateTime.Now:HH:mm:ss}] {message.ReplaceLineEndings(" ")}{Environment.NewLine}");
+        }
+    }
+
+    // Düz düğmelerin pasif yazısı koyu zeminde okunmadığı için yeniden çizilir.
+    private static void PaintDisabledButton(object? sender, PaintEventArgs e)
+    {
+        if (sender is Button { Enabled: false } button)
+        {
+            var area = Rectangle.Inflate(button.ClientRectangle, -2, -2);
+            using var brush = new SolidBrush(Theme.Surface);
+            e.Graphics.FillRectangle(brush, area);
+            TextRenderer.DrawText(e.Graphics, button.Text, button.Font, area, Theme.Muted,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
     }
 

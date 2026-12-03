@@ -19,6 +19,9 @@ public sealed class PredictionSummary
     /// <summary>Tüm sınıflar, olasılığa göre büyükten küçüğe.</summary>
     public IReadOnlyList<ClassProbability> Probabilities { get; init; } = Array.Empty<ClassProbability>();
 
+    /// <summary>Piksellerden hesaplanan baskın renk adı.</summary>
+    public string DominantColor { get; init; } = string.Empty;
+
     public int Width { get; init; }
     public int Height { get; init; }
     public long FileSizeBytes { get; init; }

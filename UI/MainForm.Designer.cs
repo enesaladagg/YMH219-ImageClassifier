@@ -317,19 +317,6 @@ partial class MainForm
         ResumeLayout(false);
     }
 
-    // Düz düğmelerin pasif yazısı koyu zeminde okunmadığı için yeniden çizilir.
-    private static void PaintDisabledButton(object? sender, PaintEventArgs e)
-    {
-        if (sender is Button { Enabled: false } button)
-        {
-            var area = Rectangle.Inflate(button.ClientRectangle, -2, -2);
-            using var brush = new SolidBrush(Theme.Surface);
-            e.Graphics.FillRectangle(brush, area);
-            TextRenderer.DrawText(e.Graphics, button.Text, button.Font, area, Theme.Muted,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        }
-    }
-
     private void ApplyTheme()
     {
         BackColor = Theme.Background;

@@ -109,6 +109,7 @@ public sealed class ImagePredictionService : IImagePredictionService
             PredictedLabel = output.PredictedLabel,
             Confidence = probabilities.Count > 0 ? probabilities[0].Probability : 0f,
             Probabilities = probabilities,
+            DominantColor = DominantColorAnalyzer.Analyze(image.Bitmap),
             Width = image.Bitmap.Width,
             Height = image.Bitmap.Height,
             FileSizeBytes = image.FileSizeBytes,

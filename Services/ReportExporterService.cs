@@ -41,6 +41,7 @@ public sealed class ReportExporterService
             r.PredictedLabel,
             r.Confidence,
             r.IsUncertain,
+            r.DominantColor,
             Probabilities = r.Probabilities.ToDictionary(p => p.Label, p => p.Probability),
             r.ElapsedMilliseconds,
             Error = r.ErrorMessage
@@ -59,7 +60,7 @@ public sealed class ReportExporterService
             .Distinct().OrderBy(l => l, StringComparer.CurrentCulture).ToList();
 
         var builder = new StringBuilder();
-        var header = new[] { "Zaman", "DosyaYolu", "Tahmin", "Guven", "Kararsiz", "Hata" }
+        var header = new[] { "Zaman", "DosyaYolu", "Tahmin", "Guven", "Kararsiz", "BaskinRenk", "Hata" }
             .Concat(labels.Select(l => "Olasilik_" + l));
         builder.AppendLine(string.Join(",", header.Select(Escape)));
 
@@ -73,6 +74,7 @@ public sealed class ReportExporterService
                 result.PredictedLabel,
                 result.IsSuccess ? Number(result.Confidence) : string.Empty,
                 result.IsUncertain ? "Evet" : "Hayir",
+                result.DominantColor,
                 result.ErrorMessage ?? string.Empty
             }.Concat(labels.Select(l => probabilities.TryGetValue(l, out var p) ? Number(p) : string.Empty));
 
