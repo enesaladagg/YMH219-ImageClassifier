@@ -39,7 +39,7 @@ Fruits-360 görüntüleri aynı nesnenin farklı açılardan, düz beyaz zeminde
 
 Gereksinimler: 64 bit Windows, .NET 8 SDK (veya Visual Studio 2022, ".NET masaüstü geliştirme" iş yükü), ilk eğitim için internet bağlantısı.
 
-1. Depoyu klonlayın ve `YMH219-ImageClassifier.csproj` dosyasını Visual Studio ile açıp **F5**'e basın. Komut satırından:
+1. Depoyu klonlayın ve `YMH219-ImageClassifier.sln` dosyasını Visual Studio ile açıp **F5**'e basın. Komut satırından:
 
    ```powershell
    dotnet run
