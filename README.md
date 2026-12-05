@@ -97,6 +97,12 @@ Dataset/
 ### Öğret ve eğit
 ![Öğret ve eğit](docs/screenshots/03-ogret-egit.png)
 
+### Nesne öğretme
+![Nesne öğretme](docs/screenshots/05-nesne-ogret.png)
+
+### Kararsız tahmin uyarısı
+![Kararsız tahmin](docs/screenshots/04-kararsiz-tahmin.png)
+
 ## Bilinen Sınırlamalar / Geliştirme Notları
 
 - Model yalnızca öğrendiği sınıflar arasından seçim yapar; ilgisiz bir görüntüye de yüksek güvenle etiket verebilir.
