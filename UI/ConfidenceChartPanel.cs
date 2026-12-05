@@ -1,14 +1,33 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using ImageClassifier.Models;
+using ImageClassifier.UI.Controls;
 
 namespace ImageClassifier.UI;
 
-/// <summary>Tüm sınıfların olasılıklarını yatay çubuklarla çizen GDI+ paneli.</summary>
+/// <summary>Sınıf olasılıklarını büyüyerek açılan yatay çubuklarla çizen GDI+ paneli.</summary>
 [DesignerCategory("Code")]
 public sealed class ConfidenceChartPanel : Panel
 {
+    private const int TopCount = 5;
+    private readonly Animator _animator;
     private IReadOnlyList<ClassProbability> _values = Array.Empty<ClassProbability>();
+    private bool _showAll;
+    private float _grow = 1f;
+
+    /// <summary>Kapalıyken yalnızca en yüksek 5 sınıf çizilir.</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool ShowAll
+    {
+        get => _showAll;
+        set
+        {
+            _showAll = value;
+            Restart();
+        }
+    }
+
+    private int VisibleCount => _showAll ? _values.Count : Math.Min(TopCount, _values.Count);
 
     public ConfidenceChartPanel()
     {
@@ -17,19 +36,28 @@ public sealed class ConfidenceChartPanel : Panel
         AutoScroll = true;
         BackColor = Theme.Surface;
         ForeColor = Theme.Text;
+        _animator = new Animator(this, () => !Animator.Approach(ref _grow, 1f, 0.11f));
     }
 
     public void SetValues(IReadOnlyList<ClassProbability> values)
     {
         _values = values;
-        AutoScrollMinSize = new Size(0, values.Count * RowHeight + 16);
+        Restart();
+    }
+
+    private void Restart()
+    {
+        AutoScrollPosition = Point.Empty;
+        AutoScrollMinSize = new Size(0, VisibleCount * RowHeight + 16);
+        _grow = 0f;
+        _animator.Start();
         Invalidate();
     }
 
     // Font.Height ölçekli ekranlarda GDI yazısından küçük kalıp alt kısmı kırpabiliyor.
     private int TextHeight => TextRenderer.MeasureText("Yg", Font).Height;
 
-    private int RowHeight => TextHeight + 14;
+    private int RowHeight => TextHeight + 16;
 
     protected override void OnScroll(ScrollEventArgs se)
     {
@@ -51,7 +79,7 @@ public sealed class ConfidenceChartPanel : Panel
         }
 
         var labelWidth = Math.Min(
-            _values.Max(v => TextRenderer.MeasureText(v.Label, Font).Width) + 12,
+            _values.Take(VisibleCount).Max(v => TextRenderer.MeasureText(LabelNames.Display(v.Label), Font).Width) + 12,
             Math.Max(60, ClientSize.Width / 3));
         var percentWidth = TextRenderer.MeasureText("%100,0", Font).Width + 12;
         var barSpace = Math.Max(10, ClientSize.Width - labelWidth - percentWidth - 24);
@@ -59,27 +87,31 @@ public sealed class ConfidenceChartPanel : Panel
         g.TranslateTransform(0, AutoScrollPosition.Y);
         var y = 8;
         var first = true;
-        foreach (var value in _values)
+        foreach (var value in _values.Take(VisibleCount))
         {
             var textY = y + (RowHeight - TextHeight) / 2 + AutoScrollPosition.Y;
-            TextRenderer.DrawText(g, value.Label, Font, new Rectangle(12, textY, labelWidth - 6, TextHeight),
-                Theme.Text, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, LabelNames.Display(value.Label), Font, new Rectangle(12, textY, labelWidth - 6, TextHeight),
+                first ? Theme.Text : Theme.Muted, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
-            var track = new Rectangle(12 + labelWidth, y + 6, barSpace, RowHeight - 12);
-            using (var trackBrush = new SolidBrush(Theme.Control))
+            var track = new RectangleF(12 + labelWidth, y + 7, barSpace, RowHeight - 14);
+            using (var trackPath = Theme.Rounded(track, track.Height / 2))
+            using (var trackBrush = new SolidBrush(Theme.SurfaceDeep))
             {
-                g.FillRectangle(trackBrush, track);
+                g.FillPath(trackBrush, trackPath);
             }
 
-            var width = (int)Math.Round(barSpace * Math.Clamp(value.Probability, 0f, 1f));
-            if (width > 0)
+            var width = barSpace * Math.Clamp(value.Probability, 0f, 1f) * _grow;
+            if (width >= 2)
             {
-                using var barBrush = new SolidBrush(first ? Theme.Accent : Theme.Muted);
-                g.FillRectangle(barBrush, track.X, track.Y, width, track.Height);
+                var bar = new RectangleF(track.X, track.Y, width, track.Height);
+                using var barPath = Theme.Rounded(bar, bar.Height / 2);
+                using var barBrush = new LinearGradientBrush(new RectangleF(bar.X - 1, bar.Y, bar.Width + 2, bar.Height),
+                    first ? Theme.Accent : Theme.Border, first ? Theme.Cyan : Theme.Muted, LinearGradientMode.Horizontal);
+                g.FillPath(barBrush, barPath);
             }
 
-            TextRenderer.DrawText(g, $"%{value.Probability * 100:F1}", Font,
-                new Point(track.Right + 8, textY), Theme.Text);
+            TextRenderer.DrawText(g, $"%{value.Probability * _grow * 100:F1}", Font,
+                new Point((int)track.Right + 8, textY), first ? Theme.Text : Theme.Muted);
 
             y += RowHeight;
             first = false;

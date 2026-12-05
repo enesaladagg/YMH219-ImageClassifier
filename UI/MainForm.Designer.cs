@@ -1,39 +1,60 @@
+using ImageClassifier.UI.Controls;
+
 namespace ImageClassifier.UI;
 
 partial class MainForm
 {
     private System.ComponentModel.IContainer components = null!;
 
-    private SplitContainer splitMain;
-    private SplitContainer splitRight;
-    private TableLayoutPanel layoutLeft;
-    private TableLayoutPanel layoutBatch;
-    private FlowLayoutPanel flowTraining;
+    private HeaderBar header;
+    private FlowLayoutPanel flowTabs;
+    private NeonButton tabRecognize;
+    private NeonButton tabBatch;
+    private NeonButton tabTrain;
+    private Panel pageHost;
+    private BusyOverlay overlay;
+    private Toast toast;
+    private ToolTip toolTip;
+
+    private TableLayoutPanel pageRecognize;
+    private TableLayoutPanel layoutImage;
+    private TableLayoutPanel layoutResult;
     private FlowLayoutPanel flowImage;
-    private FlowLayoutPanel flowBatch;
-    private Button buttonDemo;
-    private Button buttonDataset;
-    private Button buttonTrain;
-    private Button buttonOpenImage;
-    private Button buttonExportSingle;
-    private Button buttonBatch;
-    private Button buttonCancel;
-    private Button buttonExportBatch;
-    private Label labelDataset;
-    private Label labelModelStatus;
-    private Label labelPrediction;
-    private Label labelWarning;
+    private FlowLayoutPanel flowHistory;
+    private NeonButton buttonOpenImage;
+    private NeonButton buttonPaste;
+    private NeonButton buttonExportSingle;
+    private NeonButton buttonTeachUnknown;
+    private DropZoneBox picturePreview;
+    private ResultCard resultCard;
     private Label labelImageInfo;
     private Label labelChartTitle;
-    private TextBox textLog;
-    private PictureBox picturePreview;
     private ConfidenceChartPanel chartPanel;
-    private ProgressBar progressBar;
+    private ToggleSwitch checkShowAll;
+
+    private TableLayoutPanel pageBatch;
+    private FlowLayoutPanel flowBatch;
+    private NeonButton buttonBatch;
+    private NeonButton buttonCancel;
+    private NeonButton buttonExportBatch;
+    private GlowProgressBar progressBar;
     private DataGridView gridResults;
     private DataGridViewImageColumn columnThumbnail;
     private DataGridViewTextBoxColumn columnFile;
     private DataGridViewTextBoxColumn columnLabel;
     private DataGridViewTextBoxColumn columnConfidence;
+
+    private TableLayoutPanel pageTrain;
+    private FlowLayoutPanel flowTraining;
+    private NeonButton buttonTeach;
+    private NeonButton buttonTrain;
+    private NeonButton buttonClasses;
+    private NeonButton buttonDemo;
+    private NeonButton buttonDataset;
+    private Label labelTrainHelp;
+    private Label labelDataset;
+    private Label labelMetrics;
+    private TextBox textLog;
 
     protected override void Dispose(bool disposing)
     {
@@ -47,217 +68,180 @@ partial class MainForm
 
     private void InitializeComponent()
     {
-        splitMain = new SplitContainer();
-        splitRight = new SplitContainer();
-        layoutLeft = new TableLayoutPanel();
-        layoutBatch = new TableLayoutPanel();
-        flowTraining = new FlowLayoutPanel();
+        components = new System.ComponentModel.Container();
+        toolTip = new ToolTip(components);
+        header = new HeaderBar();
+        flowTabs = new FlowLayoutPanel();
+        tabRecognize = new NeonButton();
+        tabBatch = new NeonButton();
+        tabTrain = new NeonButton();
+        pageHost = new Panel();
+        overlay = new BusyOverlay();
+        toast = new Toast();
+
+        pageRecognize = new TableLayoutPanel();
+        layoutImage = new TableLayoutPanel();
+        layoutResult = new TableLayoutPanel();
         flowImage = new FlowLayoutPanel();
-        flowBatch = new FlowLayoutPanel();
-        buttonDemo = new Button();
-        buttonDataset = new Button();
-        buttonTrain = new Button();
-        buttonOpenImage = new Button();
-        buttonExportSingle = new Button();
-        buttonBatch = new Button();
-        buttonCancel = new Button();
-        buttonExportBatch = new Button();
-        labelDataset = new Label();
-        labelModelStatus = new Label();
-        labelPrediction = new Label();
-        labelWarning = new Label();
+        flowHistory = new FlowLayoutPanel();
+        buttonOpenImage = new NeonButton();
+        buttonPaste = new NeonButton();
+        buttonExportSingle = new NeonButton();
+        buttonTeachUnknown = new NeonButton();
+        picturePreview = new DropZoneBox();
+        resultCard = new ResultCard();
         labelImageInfo = new Label();
         labelChartTitle = new Label();
-        textLog = new TextBox();
-        picturePreview = new PictureBox();
         chartPanel = new ConfidenceChartPanel();
-        progressBar = new ProgressBar();
+        checkShowAll = new ToggleSwitch();
+
+        pageBatch = new TableLayoutPanel();
+        flowBatch = new FlowLayoutPanel();
+        buttonBatch = new NeonButton();
+        buttonCancel = new NeonButton();
+        buttonExportBatch = new NeonButton();
+        progressBar = new GlowProgressBar();
         gridResults = new DataGridView();
         columnThumbnail = new DataGridViewImageColumn();
         columnFile = new DataGridViewTextBoxColumn();
         columnLabel = new DataGridViewTextBoxColumn();
         columnConfidence = new DataGridViewTextBoxColumn();
-        ((System.ComponentModel.ISupportInitialize)splitMain).BeginInit();
-        splitMain.Panel1.SuspendLayout();
-        splitMain.Panel2.SuspendLayout();
-        splitMain.SuspendLayout();
-        ((System.ComponentModel.ISupportInitialize)splitRight).BeginInit();
-        splitRight.Panel1.SuspendLayout();
-        splitRight.Panel2.SuspendLayout();
-        splitRight.SuspendLayout();
-        layoutLeft.SuspendLayout();
-        layoutBatch.SuspendLayout();
+
+        pageTrain = new TableLayoutPanel();
+        flowTraining = new FlowLayoutPanel();
+        buttonTeach = new NeonButton();
+        buttonTrain = new NeonButton();
+        buttonClasses = new NeonButton();
+        buttonDemo = new NeonButton();
+        buttonDataset = new NeonButton();
+        labelTrainHelp = new Label();
+        labelDataset = new Label();
+        labelMetrics = new Label();
+        textLog = new TextBox();
         ((System.ComponentModel.ISupportInitialize)picturePreview).BeginInit();
         ((System.ComponentModel.ISupportInitialize)gridResults).BeginInit();
         SuspendLayout();
 
-        // splitMain
-        splitMain.Dock = DockStyle.Fill;
-        splitMain.Size = new Size(1200, 760);
-        splitMain.SplitterDistance = 550;
-        splitMain.SplitterWidth = 6;
-        splitMain.Panel1.Controls.Add(layoutLeft);
-        splitMain.Panel2.Controls.Add(splitRight);
+        // Başlık ve sekmeler
+        header.Dock = DockStyle.Top;
+        header.Height = 56;
 
-        // splitRight
-        splitRight.Dock = DockStyle.Fill;
-        splitRight.Orientation = Orientation.Horizontal;
-        splitRight.Size = new Size(644, 760);
-        splitRight.SplitterDistance = 270;
-        splitRight.SplitterWidth = 6;
-        splitRight.Panel1.Controls.Add(chartPanel);
-        splitRight.Panel1.Controls.Add(labelChartTitle);
-        splitRight.Panel2.Controls.Add(layoutBatch);
+        flowTabs.Dock = DockStyle.Top;
+        flowTabs.AutoSize = true;
+        flowTabs.Padding = new Padding(10, 8, 10, 4);
+        flowTabs.Controls.AddRange(new Control[] { tabRecognize, tabBatch, tabTrain });
+        SetButton(tabRecognize, "Tanı", "", (_, _) => ShowPage(pageRecognize));
+        SetButton(tabBatch, "Toplu Tarama", "", (_, _) => ShowPage(pageBatch));
+        SetButton(tabTrain, "Öğret ve Eğit", "", (_, _) => ShowPage(pageTrain));
 
-        // layoutLeft
-        layoutLeft.ColumnCount = 1;
-        layoutLeft.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        layoutLeft.Dock = DockStyle.Fill;
-        layoutLeft.Padding = new Padding(8);
-        layoutLeft.RowCount = 9;
-        layoutLeft.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutLeft.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutLeft.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutLeft.RowStyles.Add(new RowStyle(SizeType.Absolute, 74F));
-        layoutLeft.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutLeft.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        layoutLeft.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutLeft.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutLeft.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutLeft.Controls.Add(flowTraining, 0, 0);
-        layoutLeft.Controls.Add(labelDataset, 0, 1);
-        layoutLeft.Controls.Add(labelModelStatus, 0, 2);
-        layoutLeft.Controls.Add(textLog, 0, 3);
-        layoutLeft.Controls.Add(flowImage, 0, 4);
-        layoutLeft.Controls.Add(picturePreview, 0, 5);
-        layoutLeft.Controls.Add(labelPrediction, 0, 6);
-        layoutLeft.Controls.Add(labelWarning, 0, 7);
-        layoutLeft.Controls.Add(labelImageInfo, 0, 8);
+        pageHost.Dock = DockStyle.Fill;
+        pageHost.Padding = new Padding(10, 4, 10, 10);
+        pageHost.Controls.AddRange(new Control[] { pageRecognize, pageBatch, pageTrain, overlay, toast });
+        overlay.Dock = DockStyle.Fill;
 
-        // flowTraining
-        flowTraining.AutoSize = true;
-        flowTraining.Dock = DockStyle.Fill;
-        flowTraining.Controls.Add(buttonDemo);
-        flowTraining.Controls.Add(buttonDataset);
-        flowTraining.Controls.Add(buttonTrain);
+        // Tanı sayfası
+        pageRecognize.Dock = DockStyle.Fill;
+        pageRecognize.ColumnCount = 2;
+        pageRecognize.RowCount = 1;
+        pageRecognize.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 57F));
+        pageRecognize.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 43F));
+        pageRecognize.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        pageRecognize.Controls.Add(layoutImage, 0, 0);
+        pageRecognize.Controls.Add(layoutResult, 1, 0);
 
-        // flowImage
+        layoutImage.Dock = DockStyle.Fill;
+        layoutImage.Padding = new Padding(8);
+        layoutImage.ColumnCount = 1;
+        layoutImage.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        layoutImage.RowCount = 3;
+        layoutImage.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutImage.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        layoutImage.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutImage.Controls.Add(flowImage, 0, 0);
+        layoutImage.Controls.Add(picturePreview, 0, 1);
+        layoutImage.Controls.Add(flowHistory, 0, 2);
+
         flowImage.AutoSize = true;
         flowImage.Dock = DockStyle.Fill;
-        flowImage.Controls.Add(buttonOpenImage);
-        flowImage.Controls.Add(buttonExportSingle);
+        flowImage.Controls.AddRange(new Control[] { buttonOpenImage, buttonPaste, buttonExportSingle });
+        SetButton(buttonOpenImage, "Resim Seç...", "", ButtonOpenImage_Click);
+        buttonOpenImage.Primary = true;
+        SetButton(buttonPaste, "Yapıştır (Ctrl+V)", "", ButtonPaste_Click);
+        SetButton(buttonExportSingle, "Sonucu Dışa Aktar...", "", ButtonExportSingle_Click);
 
-        // düğmeler
-        buttonDemo.AutoSize = true;
-        buttonDemo.Padding = new Padding(6, 3, 6, 3);
-        buttonDemo.Text = "Hazır Demo Veri Seti Oluştur (4 Kategori)";
-        buttonDemo.Click += ButtonDemo_Click;
+        picturePreview.Dock = DockStyle.Fill;
+        picturePreview.TabStop = false;
 
-        buttonDataset.AutoSize = true;
-        buttonDataset.Padding = new Padding(6, 3, 6, 3);
-        buttonDataset.Text = "Veri Seti Klasörü Seç...";
-        buttonDataset.Click += ButtonDataset_Click;
+        flowHistory.Dock = DockStyle.Fill;
+        flowHistory.Height = 70;
+        flowHistory.WrapContents = false;
 
-        buttonTrain.AutoSize = true;
-        buttonTrain.Padding = new Padding(6, 3, 6, 3);
-        buttonTrain.Text = "Modeli Eğit";
-        buttonTrain.Click += ButtonTrain_Click;
+        layoutResult.Dock = DockStyle.Fill;
+        layoutResult.Padding = new Padding(10, 8, 10, 8);
+        layoutResult.ColumnCount = 1;
+        layoutResult.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        layoutResult.RowCount = 6;
+        layoutResult.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutResult.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutResult.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutResult.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutResult.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        layoutResult.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutResult.Controls.Add(resultCard, 0, 0);
+        layoutResult.Controls.Add(buttonTeachUnknown, 0, 1);
+        layoutResult.Controls.Add(labelImageInfo, 0, 2);
+        layoutResult.Controls.Add(labelChartTitle, 0, 3);
+        layoutResult.Controls.Add(chartPanel, 0, 4);
+        layoutResult.Controls.Add(checkShowAll, 0, 5);
 
-        buttonOpenImage.AutoSize = true;
-        buttonOpenImage.Padding = new Padding(6, 3, 6, 3);
-        buttonOpenImage.Text = "Resim Seç...";
-        buttonOpenImage.Click += ButtonOpenImage_Click;
+        resultCard.Dock = DockStyle.Fill;
+        resultCard.Height = 96;
 
-        buttonExportSingle.AutoSize = true;
-        buttonExportSingle.Padding = new Padding(6, 3, 6, 3);
-        buttonExportSingle.Text = "Sonucu Dışa Aktar...";
-        buttonExportSingle.Click += ButtonExportSingle_Click;
-
-        buttonBatch.AutoSize = true;
-        buttonBatch.Padding = new Padding(6, 3, 6, 3);
-        buttonBatch.Text = "Klasör Tara...";
-        buttonBatch.Click += ButtonBatch_Click;
-
-        buttonCancel.AutoSize = true;
-        buttonCancel.Padding = new Padding(6, 3, 6, 3);
-        buttonCancel.Text = "İptal";
-        buttonCancel.Click += ButtonCancel_Click;
-
-        buttonExportBatch.AutoSize = true;
-        buttonExportBatch.Padding = new Padding(6, 3, 6, 3);
-        buttonExportBatch.Text = "Tabloyu Dışa Aktar...";
-        buttonExportBatch.Click += ButtonExportBatch_Click;
-
-        // etiketler
-        labelDataset.AutoEllipsis = true;
-        labelDataset.Dock = DockStyle.Fill;
-        labelDataset.Height = 22;
-
-        labelModelStatus.AutoSize = true;
-        labelModelStatus.Dock = DockStyle.Fill;
-        labelModelStatus.Font = new Font("Segoe UI Semibold", 9.5F);
-        labelModelStatus.Padding = new Padding(0, 2, 0, 4);
-        labelModelStatus.Text = "Model yükleniyor...";
-
-        labelPrediction.AutoSize = true;
-        labelPrediction.Dock = DockStyle.Fill;
-        labelPrediction.Font = new Font("Segoe UI", 15F, FontStyle.Bold);
-        labelPrediction.Padding = new Padding(0, 6, 0, 2);
-        labelPrediction.Text = "Tahmin: -";
-
-        labelWarning.AutoSize = true;
-        labelWarning.Padding = new Padding(8, 4, 8, 4);
-        labelWarning.Text = "⚠ Düşük Güven / Kararsız Tahmin";
-        labelWarning.Visible = false;
+        SetButton(buttonTeachUnknown, "Tanımadım mı? Bunu bana öğret", "", ButtonTeachUnknown_Click);
+        buttonTeachUnknown.Primary = true;
+        buttonTeachUnknown.Dock = DockStyle.Fill;
+        buttonTeachUnknown.Visible = false;
 
         labelImageInfo.AutoSize = true;
         labelImageInfo.Dock = DockStyle.Fill;
-        labelImageInfo.Padding = new Padding(0, 4, 0, 0);
-        labelImageInfo.Text = "Bir görüntü seçin veya önizleme alanına sürükleyip bırakın.";
+        labelImageInfo.Padding = new Padding(0, 6, 0, 6);
+        labelImageInfo.Text = "Bir görüntü seçin, sürükleyip bırakın veya Ctrl+V ile yapıştırın.";
 
-        labelChartTitle.Dock = DockStyle.Top;
-        labelChartTitle.Font = new Font("Segoe UI Semibold", 10F);
-        labelChartTitle.Height = 32;
-        labelChartTitle.Text = "Tüm Sınıf Olasılıkları";
-        labelChartTitle.TextAlign = ContentAlignment.MiddleLeft;
+        labelChartTitle.AutoSize = true;
+        labelChartTitle.Font = new Font("Segoe UI Semibold", 10.5F);
+        labelChartTitle.Padding = new Padding(0, 6, 0, 6);
+        labelChartTitle.Text = "Sınıf Olasılıkları";
 
-        // textLog
-        textLog.Dock = DockStyle.Fill;
-        textLog.Font = new Font("Consolas", 8.5F);
-        textLog.Multiline = true;
-        textLog.ReadOnly = true;
-        textLog.ScrollBars = ScrollBars.Vertical;
-
-        // picturePreview
-        picturePreview.BorderStyle = BorderStyle.FixedSingle;
-        picturePreview.Dock = DockStyle.Fill;
-        picturePreview.SizeMode = PictureBoxSizeMode.Zoom;
-        picturePreview.TabStop = false;
-
-        // chartPanel
         chartPanel.Dock = DockStyle.Fill;
 
-        // layoutBatch
-        layoutBatch.ColumnCount = 1;
-        layoutBatch.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        layoutBatch.Dock = DockStyle.Fill;
-        layoutBatch.RowCount = 3;
-        layoutBatch.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layoutBatch.RowStyles.Add(new RowStyle(SizeType.Absolute, 18F));
-        layoutBatch.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        layoutBatch.Controls.Add(flowBatch, 0, 0);
-        layoutBatch.Controls.Add(progressBar, 0, 1);
-        layoutBatch.Controls.Add(gridResults, 0, 2);
+        checkShowAll.AutoSize = true;
+        checkShowAll.Text = "Tüm sınıfları göster";
+        checkShowAll.CheckedChanged += CheckShowAll_CheckedChanged;
+
+        // Toplu tarama sayfası
+        pageBatch.Dock = DockStyle.Fill;
+        pageBatch.Padding = new Padding(8);
+        pageBatch.ColumnCount = 1;
+        pageBatch.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        pageBatch.RowCount = 3;
+        pageBatch.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        pageBatch.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        pageBatch.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        pageBatch.Controls.Add(flowBatch, 0, 0);
+        pageBatch.Controls.Add(progressBar, 0, 1);
+        pageBatch.Controls.Add(gridResults, 0, 2);
 
         flowBatch.AutoSize = true;
         flowBatch.Dock = DockStyle.Fill;
-        flowBatch.Controls.Add(buttonBatch);
-        flowBatch.Controls.Add(buttonCancel);
-        flowBatch.Controls.Add(buttonExportBatch);
+        flowBatch.Controls.AddRange(new Control[] { buttonBatch, buttonCancel, buttonExportBatch });
+        SetButton(buttonBatch, "Klasör Tara...", "", ButtonBatch_Click);
+        buttonBatch.Primary = true;
+        SetButton(buttonCancel, "İptal", "", ButtonCancel_Click);
+        SetButton(buttonExportBatch, "Tabloyu Dışa Aktar...", "", ButtonExportBatch_Click);
 
         progressBar.Dock = DockStyle.Fill;
+        progressBar.Height = 18;
 
-        // gridResults
         gridResults.AllowUserToAddRows = false;
         gridResults.AllowUserToDeleteRows = false;
         gridResults.AllowUserToResizeRows = false;
@@ -269,16 +253,17 @@ partial class MainForm
         gridResults.MultiSelect = false;
         gridResults.ReadOnly = true;
         gridResults.RowHeadersVisible = false;
-        gridResults.RowTemplate.Height = 52;
+        gridResults.RowTemplate.Height = 56;
         gridResults.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        gridResults.SelectionChanged += GridResults_SelectionChanged;
+        gridResults.CellDoubleClick += GridResults_CellDoubleClick;
+        gridResults.Paint += GridResults_Paint;
 
         // Sıralama kapalı: satır sırası sonuç listesiyle eşleşmelidir.
         columnThumbnail.HeaderText = "Önizleme";
-        columnThumbnail.FillWeight = 18F;
+        columnThumbnail.FillWeight = 14F;
         columnThumbnail.ImageLayout = DataGridViewImageCellLayout.Zoom;
         columnFile.HeaderText = "Dosya Adı";
-        columnFile.FillWeight = 42F;
+        columnFile.FillWeight = 46F;
         columnFile.SortMode = DataGridViewColumnSortMode.NotSortable;
         columnLabel.HeaderText = "Tahmin";
         columnLabel.FillWeight = 24F;
@@ -287,11 +272,57 @@ partial class MainForm
         columnConfidence.FillWeight = 16F;
         columnConfidence.SortMode = DataGridViewColumnSortMode.NotSortable;
 
+        // Öğret ve eğit sayfası
+        pageTrain.Dock = DockStyle.Fill;
+        pageTrain.Padding = new Padding(14);
+        pageTrain.ColumnCount = 1;
+        pageTrain.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        pageTrain.RowCount = 5;
+        pageTrain.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        pageTrain.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        pageTrain.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        pageTrain.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        pageTrain.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        pageTrain.Controls.Add(labelTrainHelp, 0, 0);
+        pageTrain.Controls.Add(flowTraining, 0, 1);
+        pageTrain.Controls.Add(labelDataset, 0, 2);
+        pageTrain.Controls.Add(labelMetrics, 0, 3);
+        pageTrain.Controls.Add(textLog, 0, 4);
+
+        labelTrainHelp.AutoSize = true;
+        labelTrainHelp.Padding = new Padding(3, 0, 0, 8);
+        labelTrainHelp.Text = "Yeni bir nesne tanıtmak için \"Nesne Öğret\" yeterli. Klasöre kendiniz resim eklediyseniz \"Modeli Eğit\" deyin.";
+
+        flowTraining.AutoSize = true;
+        flowTraining.Dock = DockStyle.Fill;
+        flowTraining.Controls.AddRange(new Control[] { buttonTeach, buttonTrain, buttonClasses, buttonDataset, buttonDemo });
+        SetButton(buttonTeach, "Nesne Öğret", "", ButtonTeach_Click);
+        buttonTeach.Primary = true;
+        SetButton(buttonTrain, "Modeli Eğit", "", ButtonTrain_Click);
+        SetButton(buttonClasses, "Sınıflar...", "", ButtonClasses_Click);
+        SetButton(buttonDataset, "Veri Seti Klasörü Seç...", "", ButtonDataset_Click);
+        SetButton(buttonDemo, "Hazır Demo Veri Seti Oluştur (4 Kategori)", "", ButtonDemo_Click);
+
+        labelDataset.AutoEllipsis = true;
+        labelDataset.Dock = DockStyle.Fill;
+        labelDataset.Height = 26;
+
+        labelMetrics.AutoSize = true;
+        labelMetrics.Padding = new Padding(3, 0, 0, 8);
+
+        textLog.Dock = DockStyle.Fill;
+        textLog.Font = new Font("Consolas", 9F);
+        textLog.Multiline = true;
+        textLog.ReadOnly = true;
+        textLog.ScrollBars = ScrollBars.Vertical;
+
         // MainForm
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(1200, 760);
-        Controls.Add(splitMain);
+        ClientSize = new Size(1200, 800);
+        Controls.Add(pageHost);
+        Controls.Add(flowTabs);
+        Controls.Add(header);
         Font = new Font("Segoe UI", 9F);
         MinimumSize = new Size(1040, 720);
         StartPosition = FormStartPosition.CenterScreen;
@@ -300,64 +331,48 @@ partial class MainForm
         FormClosing += MainForm_FormClosing;
         ApplyTheme();
 
-        splitMain.Panel1.ResumeLayout(false);
-        splitMain.Panel2.ResumeLayout(false);
-        ((System.ComponentModel.ISupportInitialize)splitMain).EndInit();
-        splitMain.ResumeLayout(false);
-        splitRight.Panel1.ResumeLayout(false);
-        splitRight.Panel2.ResumeLayout(false);
-        ((System.ComponentModel.ISupportInitialize)splitRight).EndInit();
-        splitRight.ResumeLayout(false);
-        layoutLeft.ResumeLayout(false);
-        layoutLeft.PerformLayout();
-        layoutBatch.ResumeLayout(false);
-        layoutBatch.PerformLayout();
         ((System.ComponentModel.ISupportInitialize)picturePreview).EndInit();
         ((System.ComponentModel.ISupportInitialize)gridResults).EndInit();
         ResumeLayout(false);
+        PerformLayout();
+    }
+
+    private static void SetButton(NeonButton button, string text, string glyph, EventHandler click)
+    {
+        button.AutoSize = true;
+        button.Text = text;
+        button.Glyph = glyph;
+        button.Click += click;
     }
 
     private void ApplyTheme()
     {
         BackColor = Theme.Background;
         ForeColor = Theme.Text;
-        splitMain.BackColor = Theme.Border;
-        splitRight.BackColor = Theme.Border;
-        splitMain.Panel1.BackColor = Theme.Background;
-        splitMain.Panel2.BackColor = Theme.Background;
-        splitRight.Panel1.BackColor = Theme.Background;
-        splitRight.Panel2.BackColor = Theme.Background;
-        splitRight.Panel1.Padding = new Padding(8, 4, 8, 8);
-        splitRight.Panel2.Padding = new Padding(8);
+        flowTabs.BackColor = Theme.Background;
+        pageHost.BackColor = Theme.Background;
+        pageRecognize.BackColor = Theme.Background;
+        layoutImage.BackColor = Theme.Surface;
+        layoutResult.BackColor = Theme.Surface;
+        pageBatch.BackColor = Theme.Surface;
+        pageTrain.BackColor = Theme.Surface;
 
-        foreach (var button in new[] { buttonDemo, buttonDataset, buttonTrain, buttonOpenImage,
-                     buttonExportSingle, buttonBatch, buttonCancel, buttonExportBatch })
-        {
-            button.FlatStyle = FlatStyle.Flat;
-            button.FlatAppearance.BorderColor = Theme.Border;
-            button.BackColor = Theme.Control;
-            button.ForeColor = Theme.Text;
-            button.Paint += PaintDisabledButton;
-        }
-
-        buttonTrain.BackColor = Theme.Accent;
-        buttonTrain.ForeColor = Color.White;
         labelDataset.ForeColor = Theme.Muted;
         labelImageInfo.ForeColor = Theme.Muted;
-        labelWarning.BackColor = Theme.Warning;
-        labelWarning.ForeColor = Color.Black;
-        textLog.BackColor = Theme.Surface;
+        labelTrainHelp.ForeColor = Theme.Muted;
+        textLog.BackColor = Theme.SurfaceDeep;
         textLog.ForeColor = Theme.Muted;
-        textLog.BorderStyle = BorderStyle.FixedSingle;
-        picturePreview.BackColor = Theme.Surface;
+        textLog.BorderStyle = BorderStyle.None;
 
         gridResults.EnableHeadersVisualStyles = false;
-        gridResults.BackgroundColor = Theme.Surface;
-        gridResults.GridColor = Theme.Border;
-        gridResults.DefaultCellStyle.BackColor = Theme.Surface;
+        gridResults.BackgroundColor = Theme.SurfaceDeep;
+        gridResults.GridColor = Theme.Control;
+        gridResults.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+        gridResults.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+        gridResults.DefaultCellStyle.BackColor = Theme.SurfaceDeep;
         gridResults.DefaultCellStyle.ForeColor = Theme.Text;
         gridResults.DefaultCellStyle.SelectionBackColor = Theme.Control;
-        gridResults.DefaultCellStyle.SelectionForeColor = Theme.Text;
+        gridResults.DefaultCellStyle.SelectionForeColor = Theme.Cyan;
         gridResults.ColumnHeadersDefaultCellStyle.BackColor = Theme.Control;
         gridResults.ColumnHeadersDefaultCellStyle.ForeColor = Theme.Text;
         gridResults.ColumnHeadersDefaultCellStyle.SelectionBackColor = Theme.Control;

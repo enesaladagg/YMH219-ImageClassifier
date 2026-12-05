@@ -2,6 +2,7 @@ using System.Text.Json;
 using ImageClassifier.Interfaces;
 using ImageClassifier.Models;
 using ImageClassifier.Services;
+using ImageClassifier.UI.Controls;
 
 namespace ImageClassifier.UI;
 
@@ -13,6 +14,7 @@ public partial class MainForm : Form
     private readonly SyntheticDatasetGenerator _generator = new();
     private readonly BatchPredictionService _batch;
     private readonly ReportExporterService _exporter = new();
+    private readonly DatasetService _dataset = new();
     private readonly List<PredictionSummary> _batchResults = new();
 
     private PredictionSummary? _lastPrediction;
@@ -33,15 +35,34 @@ public partial class MainForm : Form
         picturePreview.DragEnter += PicturePreview_DragEnter;
         picturePreview.DragDrop += PicturePreview_DragDrop;
         labelDataset.Text = "Veri seti: " + _datasetDirectory;
+
+        // Kaydırma çubukları koyu temaya uysun.
+        textLog.HandleCreated += (_, _) => _ = SetWindowTheme(textLog.Handle, "DarkMode_Explorer", null);
+        gridResults.HandleCreated += (_, _) =>
+        {
+            foreach (var bar in gridResults.Controls.OfType<ScrollBar>())
+            {
+                bar.HandleCreated += (_, _) => _ = SetWindowTheme(bar.Handle, "DarkMode_Explorer", null);
+            }
+        };
+        ShowPage(pageRecognize);
+    }
+
+    [System.Runtime.InteropServices.DllImport("uxtheme.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int SetWindowTheme(IntPtr window, string appName, string? idList);
+
+    private void ShowPage(Control page)
+    {
+        foreach (var (content, tab) in new[] { ((Control)pageRecognize, tabRecognize), (pageBatch, tabBatch), (pageTrain, tabTrain) })
+        {
+            content.Visible = content == page;
+            tab.Primary = content == page;
+            tab.Invalidate();
+        }
     }
 
     private async void MainForm_Load(object? sender, EventArgs e)
     {
-        // Sol panel en geniş düğmeden dar olamaz (DPI ölçeğine göre hesaplanır).
-        var leftMinimum = buttonDemo.Width + 2 * buttonDemo.Margin.Horizontal + layoutLeft.Padding.Horizontal;
-        splitMain.SplitterDistance = Math.Max(leftMinimum, (int)(splitMain.Width * 0.46));
-        splitMain.Panel1MinSize = leftMinimum;
-        splitRight.SplitterDistance = (int)(splitRight.Height * 0.36);
         UpdateControls();
 
         if (File.Exists(AppPaths.ModelFile))
@@ -50,7 +71,7 @@ public partial class MainForm : Form
         }
         else
         {
-            labelModelStatus.Text = "Model yok. Veri seti oluşturup \"Modeli Eğit\" düğmesine basın.";
+            header.Status = "Model yok. Veri seti oluşturup \"Modeli Eğit\" düğmesine basın.";
         }
     }
 
@@ -89,19 +110,52 @@ public partial class MainForm : Form
         }
     }
 
-    private async void ButtonTrain_Click(object? sender, EventArgs e) => await RunBusyAsync(async () =>
+    private async void ButtonTrain_Click(object? sender, EventArgs e) => await RunBusyAsync(TrainAndReloadAsync);
+
+    private async void ButtonTeach_Click(object? sender, EventArgs e) => await TeachAsync(Array.Empty<string>());
+
+    private async Task TeachAsync(IReadOnlyList<string> initialFiles)
     {
-        progressBar.Style = ProgressBarStyle.Marquee;
-        labelModelStatus.Text = "Model eğitiliyor...";
+        using var dialog = new TeachForm(_datasetDirectory);
+        dialog.AddFiles(initialFiles);
+        if (_busy)
+        {
+            return;
+        }
+
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        var name = dialog.ObjectName;
+        var files = dialog.Files.ToList();
+        await RunBusyAsync(async () =>
+        {
+            var added = await Task.Run(() => _dataset.AddImages(_datasetDirectory, name, files));
+            AppendLog($"\"{name}\" için {added} görüntü eklendi. Model yeniden eğitiliyor.");
+            await TrainAndReloadAsync();
+        });
+    }
+
+    private async Task TrainAndReloadAsync()
+    {
+        overlay.Begin("Model eğitiliyor");
+        header.Status = "Model eğitiliyor...";
+        // Eğitim sırasında bilgisayar donmasın diye işlem önceliği geçici olarak düşürülür.
+        using var process = System.Diagnostics.Process.GetCurrentProcess();
+        var priority = process.PriorityClass;
+        process.PriorityClass = System.Diagnostics.ProcessPriorityClass.BelowNormal;
         try
         {
-            await _trainer.TrainAsync(_datasetDirectory, AppPaths.ModelFile, new Progress<string>(AppendLog));
+            await _trainer.TrainAsync(_datasetDirectory, AppPaths.ModelFile, new Progress<string>(ReportTraining));
         }
         finally
         {
-            progressBar.Style = ProgressBarStyle.Blocks;
+            overlay.End();
+            process.PriorityClass = priority;
             // Eğitim başarısız olsa da önceki model kullanımda kalır.
-            labelModelStatus.Text = _predictor.IsModelLoaded ? DescribeModel() : "Model yok.";
+            header.Status = _predictor.IsModelLoaded ? DescribeModel() : "Model yok.";
         }
 
         await ReloadModelAsync();
@@ -109,7 +163,8 @@ public partial class MainForm : Form
         // Eski modelle üretilen sonuçlar artık geçerli değil.
         ClearPrediction();
         ClearBatch();
-    });
+        toast.Pop($"✓ Eğitim tamamlandı: {_predictor.Labels.Count} sınıf hazır");
+    }
 
     private async void ButtonOpenImage_Click(object? sender, EventArgs e)
     {
@@ -139,6 +194,7 @@ public partial class MainForm : Form
     /// <summary>Görüntüyü önizler; model yüklüyse tahmin eder.</summary>
     private async Task ShowAndPredictAsync(string path)
     {
+        ShowPage(pageRecognize);
         ClearPrediction();
 
         using (var image = ImageFileLoader.Load(path))
@@ -149,12 +205,27 @@ public partial class MainForm : Form
                                   $"Boyut: {FormatSize(image.FileSizeBytes)}   Biçim: {image.Format}";
         }
 
-        var result = await _predictor.PredictAsync(path);
+        picturePreview.Scanning = true;
+        PredictionSummary result;
+        try
+        {
+            // Tarama animasyonu görülebilsin diye kısa bir alt süre tanınır.
+            var pause = Task.Delay(450);
+            result = await _predictor.PredictAsync(path);
+            await pause;
+        }
+        finally
+        {
+            picturePreview.Scanning = false;
+        }
+
         _lastPrediction = result;
 
-        labelPrediction.Text = $"{result.PredictedLabel}  —  % Güven: {result.Confidence * 100:F1}";
-        labelWarning.Visible = result.IsUncertain;
-        labelImageInfo.Text += $"   Tahmin süresi: {result.ElapsedMilliseconds:F0} ms\nBaskın renk: {result.DominantColor}";
+        resultCard.ShowResult(LabelNames.Display(result.PredictedLabel), result.Confidence, result.IsUncertain, result.DominantColor);
+        labelImageInfo.Text += $"   Tahmin süresi: {result.ElapsedMilliseconds:F0} ms";
+        buttonTeachUnknown.Visible = result.IsUncertain;
+        buttonExportSingle.Enabled = true;
+        AddHistory(path);
         chartPanel.SetValues(result.Probabilities);
     }
 
@@ -223,7 +294,7 @@ public partial class MainForm : Form
         var index = gridResults.Rows.Add(
             item.Thumbnail,
             summary.FileName,
-            summary.IsSuccess ? summary.PredictedLabel : "HATA",
+            summary.IsSuccess ? LabelNames.Display(summary.PredictedLabel) : "HATA",
             summary.IsSuccess ? $"%{summary.Confidence * 100:F1}" : "-");
 
         var row = gridResults.Rows[index];
@@ -241,12 +312,23 @@ public partial class MainForm : Form
         progressBar.Value = Math.Min(item.Index, progressBar.Maximum);
     }
 
-    private void GridResults_SelectionChanged(object? sender, EventArgs e)
+    /// <summary>Satıra çift tıklanınca resim Tanı sayfasında büyük olarak açılır.</summary>
+    private async void GridResults_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
     {
-        var index = gridResults.CurrentRow?.Index ?? -1;
-        if (index >= 0 && index < _batchResults.Count && gridResults.Focused)
+        if (e.RowIndex >= 0 && e.RowIndex < _batchResults.Count)
         {
-            chartPanel.SetValues(_batchResults[index].Probabilities);
+            var path = _batchResults[e.RowIndex].FilePath;
+            await RunBusyAsync(() => ShowAndPredictAsync(path));
+        }
+    }
+
+    private void GridResults_Paint(object? sender, PaintEventArgs e)
+    {
+        if (gridResults.Rows.Count == 0)
+        {
+            TextRenderer.DrawText(e.Graphics, "Bir klasör seçin, içindeki resimlerin hepsini birden tanıyayım.\nSonuçta bir satıra çift tıklayınca resim büyük açılır.",
+                Font, gridResults.ClientRectangle, Theme.Muted,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
     }
 
@@ -289,27 +371,75 @@ public partial class MainForm : Form
     private async Task ReloadModelAsync()
     {
         await _predictor.LoadModelAsync(AppPaths.ModelFile);
-        labelModelStatus.Text = DescribeModel();
+        header.Status = DescribeModel();
     }
 
     private string DescribeModel()
     {
         var text = $"Model hazır ({_predictor.Labels.Count} sınıf)";
-        try
+        if (ReadMetadata() is { } metadata)
         {
-            if (File.Exists(AppPaths.MetadataFile) &&
-                JsonSerializer.Deserialize<ModelMetadata>(File.ReadAllText(AppPaths.MetadataFile)) is { } metadata)
-            {
-                text += $"  •  Micro: %{metadata.MicroAccuracy * 100:F1}  •  Macro: %{metadata.MacroAccuracy * 100:F1}";
-            }
-        }
-        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
-        {
-            AppendLog("model_metadata.json okunamadı: " + ex.Message);
+            var details = $"Doğrulama başarımı  •  MicroAccuracy: %{metadata.MicroAccuracy * 100:F1}  •  MacroAccuracy: %{metadata.MacroAccuracy * 100:F1}";
+            text += $"  •  Başarı: %{metadata.MicroAccuracy * 100:F0}";
+            labelMetrics.Text = details;
+            toolTip.SetToolTip(header, details);
         }
 
         return text;
     }
+
+    private void ReportTraining(string message)
+    {
+        // Her görüntü için gelen ara satırlar kayıt kutusunu doldurmasın.
+        if (!message.StartsWith("Phase: Bottleneck", StringComparison.Ordinal))
+        {
+            AppendLog(message);
+        }
+
+        // Ham eğitim satırları yerine kısa bir açıklama gösterilir.
+        overlay.Detail = message.StartsWith("Phase: Training", StringComparison.Ordinal) ? "Model öğreniyor..."
+            : message.StartsWith("Phase: Bottleneck", StringComparison.Ordinal) ? "Görüntülerin özellikleri çıkarılıyor..."
+            : message;
+    }
+
+    // En son tahmin edilen 8 resim küçük şerit olarak tutulur.
+    private void AddHistory(string path)
+    {
+        foreach (var old in flowHistory.Controls.OfType<PictureBox>().Where(p => (string?)p.Tag == path).ToList())
+        {
+            RemoveHistory(old);
+        }
+
+        using var image = ImageFileLoader.Load(path);
+        var thumbnail = new PictureBox
+        {
+            Size = new Size(flowHistory.Height - 8, flowHistory.Height - 8),
+            SizeMode = PictureBoxSizeMode.Zoom,
+            Image = new Bitmap(image.Bitmap, 96, 96),
+            BackColor = Theme.SurfaceDeep,
+            Cursor = Cursors.Hand,
+            Tag = path
+        };
+        thumbnail.Click += async (_, _) => await RunBusyAsync(() => ShowAndPredictAsync(path));
+        toolTip.SetToolTip(thumbnail, Path.GetFileName(path));
+        flowHistory.Controls.Add(thumbnail);
+        flowHistory.Controls.SetChildIndex(thumbnail, 0);
+
+        while (flowHistory.Controls.Count > 8)
+        {
+            RemoveHistory((PictureBox)flowHistory.Controls[^1]);
+        }
+    }
+
+    private void RemoveHistory(PictureBox thumbnail)
+    {
+        flowHistory.Controls.Remove(thumbnail);
+        thumbnail.Image?.Dispose();
+        thumbnail.Dispose();
+    }
+
+    private async void ButtonTeachUnknown_Click(object? sender, EventArgs e) =>
+        await TeachAsync(_lastPrediction is { } last ? new[] { last.FilePath } : Array.Empty<string>());
 
     /// <summary>İşlem sırasında düğmeleri kapatır ve hataları Türkçe iletiyle gösterir.</summary>
     private async Task RunBusyAsync(Func<Task> action)
@@ -347,10 +477,14 @@ public partial class MainForm : Form
 
     private void UpdateControls()
     {
+        buttonTeach.Enabled = !_busy;
+        buttonTeachUnknown.Enabled = !_busy;
         buttonDemo.Enabled = !_busy;
         buttonDataset.Enabled = !_busy;
         buttonTrain.Enabled = !_busy;
         buttonOpenImage.Enabled = !_busy;
+        buttonPaste.Enabled = !_busy;
+        buttonClasses.Enabled = !_busy && _predictor.IsModelLoaded;
         buttonBatch.Enabled = !_busy;
         buttonCancel.Enabled = _batchCancellation is not null;
         buttonExportSingle.Enabled = !_busy && _lastPrediction is not null;
@@ -362,9 +496,9 @@ public partial class MainForm : Form
         _lastPrediction = null;
         picturePreview.Image?.Dispose();
         picturePreview.Image = null;
-        labelPrediction.Text = "Tahmin: -";
-        labelWarning.Visible = false;
-        labelImageInfo.Text = "Bir görüntü seçin veya önizleme alanına sürükleyip bırakın.";
+        resultCard.Reset();
+        buttonTeachUnknown.Visible = false;
+        labelImageInfo.Text = "Bir görüntü seçin, sürükleyip bırakın veya Ctrl+V ile yapıştırın.";
         chartPanel.SetValues(Array.Empty<ClassProbability>());
     }
 
@@ -388,16 +522,52 @@ public partial class MainForm : Form
         }
     }
 
-    // Düz düğmelerin pasif yazısı koyu zeminde okunmadığı için yeniden çizilir.
-    private static void PaintDisabledButton(object? sender, PaintEventArgs e)
+    /// <summary>Ctrl+V ile panodaki görüntü tahmin edilir.</summary>
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        if (sender is Button { Enabled: false } button)
+        if (keyData == (Keys.Control | Keys.V))
         {
-            var area = Rectangle.Inflate(button.ClientRectangle, -2, -2);
-            using var brush = new SolidBrush(Theme.Surface);
-            e.Graphics.FillRectangle(brush, area);
-            TextRenderer.DrawText(e.Graphics, button.Text, button.Font, area, Theme.Muted,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            _ = RunBusyAsync(PasteImageAsync);
+            return true;
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    private async void ButtonPaste_Click(object? sender, EventArgs e) => await RunBusyAsync(PasteImageAsync);
+
+    private async Task PasteImageAsync()
+    {
+        var files = ClipboardImages.Read();
+        if (files.Count == 0)
+        {
+            throw new ImageClassifierException("Panoda yapıştırılacak bir görüntü yok.");
+        }
+
+        await ShowAndPredictAsync(files[0]);
+    }
+
+    private void ButtonClasses_Click(object? sender, EventArgs e)
+    {
+        var samples = ReadMetadata()?.SamplesPerCategory ?? new Dictionary<string, int>();
+        using var dialog = new CategoryListForm(_predictor.Labels, samples);
+        dialog.ShowDialog(this);
+    }
+
+    private void CheckShowAll_CheckedChanged(object? sender, EventArgs e) => chartPanel.ShowAll = checkShowAll.Checked;
+
+    private ModelMetadata? ReadMetadata()
+    {
+        try
+        {
+            return File.Exists(AppPaths.MetadataFile)
+                ? JsonSerializer.Deserialize<ModelMetadata>(File.ReadAllText(AppPaths.MetadataFile))
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            AppendLog("model_metadata.json okunamadı: " + ex.Message);
+            return null;
         }
     }
 
