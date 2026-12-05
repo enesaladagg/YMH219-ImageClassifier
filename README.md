@@ -2,7 +2,7 @@
 
 **Öğrenci:** Enes ALADAĞ  ·  **Öğrenci No:** 250541128
 
-ML.NET ile görüntü sınıflandırma yapan Windows Forms uygulaması. Etiketli klasörlerden MobileNetV2 transfer öğrenmesiyle model eğitir, seçilen veya sürüklenen görüntünün kategorisini ve güven skorunu gösterir.
+ML.NET ile görüntü sınıflandırma yapan Windows Forms uygulaması. Etiketli klasörlerden MobileNetV2 transfer öğrenmesiyle model eğitir, verilen görüntünün kategorisini ve güven skorunu gösterir; uygulama içinden yeni nesne öğretilebilir.
 
 ## Kullanılan Teknolojiler ve NuGet Paketleri
 
@@ -15,29 +15,31 @@ ML.NET ile görüntü sınıflandırma yapan Windows Forms uygulaması. Etiketli
 
 | Bilgi | Değer |
 |---|---|
-| Kategori sayısı | 24, toplam 933 görüntü (kategori başına 33-40) |
-| Bölme | `TrainTestSplit` ile yaklaşık %80 eğitim / %20 doğrulama (736 / 197) |
+| Kategori sayısı | 33, toplam 1254 görüntü |
+| Bölme | `TrainTestSplit` ile yaklaşık %80 eğitim / %20 doğrulama (992 / 262) |
 | Mimari | MobileNetV2 (transfer öğrenmesi) |
 | Donanım | CPU: Intel Core i7-13700HX (GPU kullanılmadı) |
-| Doğrulama başarımı | MicroAccuracy %98,5, MacroAccuracy %97,2 |
-| Ayrı test | Eğitimde kullanılmayan 100 görüntüde 97 doğru (şekiller hariç 20 sınıf, sınıf başına 5) |
-| Eğitim süresi | Yaklaşık 30 saniye (12 iş parçacığıyla; ağırlıklar önceden indirilmişken) |
+| Doğrulama başarımı | MicroAccuracy %94,3, MacroAccuracy %95,3 |
+| Ayrı test | Eğitimde kullanılmayan 140 görüntüde 134 doğru (28 sınıf, sınıf başına 5) |
+| Eğitim süresi | Yaklaşık 40 saniye (ağırlıklar önceden indirilmişken) |
 
 | Grup | Kategoriler | Kaynak |
 |---|---|---|
 | Meyve | `Elma`, `Muz`, `Cilek` | [Fruits-360](https://github.com/fruits-360/fruits-360-100x100), Mihai Oltean, CC BY-SA 4.0 |
 | Sebze | `Domates`, `Salatalik`, `Patates` | Fruits-360 |
 | Hayvan | `Fil`, `Kelebek`, `Yunus`, `Panda` | [Caltech-101](https://data.caltech.edu/records/mzrjq-6wc02), CC BY 4.0 |
+| Günlük eşya | `Fincan`, `Sandalye`, `Laptop`, `Saat`, `Telefon`, `Makas`, `Semsiye`, `Top` | Caltech-101 |
 | Şekil | `Daire`, `Kare`, `Ucgen`, `Yildiz` | Uygulamanın demo veri seti üreticisi |
 | Rakam | `Rakam-0` ... `Rakam-9` | Bilgisayardaki yazı tipleriyle üretilen basılı rakamlar |
+| Sonradan öğretilen | `Maymun` (7 görüntü) | "Nesne Öğret" ile eklendi |
 
-Veri seti depoya eklenmez. Depodan yalnızca 4 şekil sınıfı uygulama içinden yeniden üretilebilir; diğer sınıflar için görüntüleri yukarıdaki kaynaklardan `Dataset/` altına koymak gerekir. Ekran görüntülerinde bu kaynaklardan örnek görüntüler yer alır.
+Veri seti ve eğitilen model depoya eklenmez. Depodan yalnızca 4 şekil sınıfı uygulama içinden yeniden üretilebilir; diğerleri için görüntüleri `Dataset/` altına koymak veya "Nesne Öğret" ile eklemek gerekir. Ekran görüntülerinde yukarıdaki kaynaklardan örnek görüntüler yer alır.
 
 Fruits-360 görüntüleri aynı nesnenin farklı açılardan, düz beyaz zeminde çekimleridir; bu yüzden skorlar günlük hayattaki fotoğraflar için iyimserdir. Doğrulama kümesi eğitim sırasında erken durdurma için de kullanılır. Her eğitimden sonra ayrıntılar `Models/model_metadata.json` dosyasına yazılır.
 
 ## Kurulum ve Çalıştırma
 
-Gereksinimler: 64 bit Windows, .NET 8 SDK (veya Visual Studio 2022, ".NET masaüstü geliştirme" iş yükü), ilk eğitim için internet bağlantısı.
+Gereksinimler: 64 bit Windows, .NET 8 SDK (veya Visual Studio 2022, ".NET masaüstü geliştirme" iş yükü), ilk eğitim için internet bağlantısı. TensorFlow kütüphanesi büyük olduğu için derlenmiş klasör yaklaşık 800 MB yer kaplar.
 
 1. Depoyu klonlayın ve `YMH219-ImageClassifier.sln` dosyasını Visual Studio ile açıp **F5**'e basın. Komut satırından:
 
@@ -45,11 +47,12 @@ Gereksinimler: 64 bit Windows, .NET 8 SDK (veya Visual Studio 2022, ".NET masaü
    dotnet run
    ```
 
-2. **Hazır Demo Veri Seti Oluştur (4 Kategori)** düğmesine basın.
-3. **Modeli Eğit** düğmesine basın.
-4. **Resim Seç...** ile bir görüntü açın veya önizleme alanına sürükleyip bırakın.
+2. **Öğret ve Eğit** sekmesinde **Hazır Demo Veri Seti Oluştur (4 Kategori)**, ardından **Modeli Eğit** düğmesine basın.
+3. **Tanı** sekmesinde **Resim Seç...**, sürükle-bırak veya **Ctrl+V** ile bir görüntü verin.
 
-Kendi verinizle eğitmek için her kategoriye bir alt klasör açın (en az 3 kategori, her birinde en az 5 görüntü; iyi sonuç için onlarca önerilir) ve **Veri Seti Klasörü Seç...** ile ana klasörü gösterin:
+**Yeni nesne öğretmek:** **Nesne Öğret** → ad yazın → fotoğraf ekleyin veya kopyaladığınız resimleri yapıştırın (en az 5, öneri 20+) → **Kaydet ve Eğit**.
+
+Klasörle eğitmek için her kategoriye bir alt klasör açın (en az 3 kategori):
 
 ```
 Dataset/
@@ -58,20 +61,20 @@ Dataset/
   Kus/    kus1.jpg ...
 ```
 
-Demo veri seti ile kendi klasörleriniz aynı `Dataset/` altında durursa hepsi birlikte eğitilir.
-
 ## Temel Özellikler
 
 - Kodla eğitim; eğitim/doğrulama bölmesi, MicroAccuracy ve MacroAccuracy hesabı
-- Tekli tahmin, `PictureBox` önizleme, sürükle-bırak, `% Güven`
-- Görüntü bilgisi: çözünürlük, dosya boyutu, biçim, tahmin süresi (ms)
-- Tüm sınıfların olasılıklarını gösteren GDI+ çubuk grafik
+- Uygulama içinden yeni nesne öğretme (dosyadan veya panodan)
+- Tekli tahmin, `PictureBox` önizleme, sürükle-bırak, panodan yapıştırma, `% Güven`
+- Son tahminlerin küçük resim şeridi, görüntü bilgisi ve tahmin süresi
+- Sınıf olasılıklarını gösteren animasyonlu GDI+ çubuk grafik (ilk 5 veya tümü)
 - Görüntünün baskın rengi (modelden bağımsız, piksellerden hesaplanır)
-- Güven %60'ın altındaysa veya ilk iki sınıf farkı %15'ten azsa **Düşük Güven / Kararsız Tahmin** uyarısı
-- İlerleme çubuğu ve iptal destekli klasör toplu taraması (küçük önizlemeli tablo)
+- Güven %60'ın altındaysa veya ilk iki sınıf farkı %15'ten azsa **Düşük Güven / Kararsız Tahmin** uyarısı ve "bunu öğret" önerisi
+- İlerleme çubuğu ve iptal destekli klasör toplu taraması; satıra çift tıklayınca büyük görünüm
 - CSV / JSON denetim raporu
 - Thread-safe tahmin motoru; yeniden eğitimde model uygulama kapanmadan yenilenir
 - Bozuk resim, boş veri seti, eksik veya bozuk model için Türkçe uyarılar
+- Sekmeli koyu tema; eğitim sırasında durum katmanı ve bitiş bildirimi
 
 ## Proje Yapısı
 
@@ -79,32 +82,33 @@ Demo veri seti ile kendi klasörleriniz aynı `Dataset/` altında durursa hepsi 
 |---|---|
 | `Models/` | Veri sınıfları (girdi, çıktı, tahmin özeti, model bilgisi) |
 | `Interfaces/` | `IModelTrainerService`, `IImagePredictionService` |
-| `Services/` | Eğitim, tahmin, demo veri üretimi, toplu tarama, rapor, görüntü okuma |
-| `UI/` | `MainForm`, `ConfidenceChartPanel`, tema |
+| `Services/` | Eğitim, tahmin, veri seti, demo veri üretimi, toplu tarama, rapor, renk, görüntü okuma |
+| `UI/` | `MainForm`, `TeachForm`, grafik, tema |
+| `UI/Controls/` | Özel animasyonlu kontroller |
 
 ## Ekran Görüntüleri
 
-### Tekli tahmin
-![Tekli tahmin](docs/screenshots/01-tekli-tahmin.png)
+### Tanı
+![Tanı](docs/screenshots/01-tani.png)
 
-### Klasör toplu tarama
+### Toplu tarama
 ![Toplu tarama](docs/screenshots/02-toplu-tarama.png)
 
-### Kararsız tahmin uyarısı
-![Kararsız tahmin](docs/screenshots/03-kararsiz.png)
+### Öğret ve eğit
+![Öğret ve eğit](docs/screenshots/03-ogret-egit.png)
 
 ## Bilinen Sınırlamalar / Geliştirme Notları
 
 - Model yalnızca öğrendiği sınıflar arasından seçim yapar; ilgisiz bir görüntüye de yüksek güvenle etiket verebilir.
-- Çizim tarzındaki bazı görüntüler karışabilir (testte bir kelebek çizimi `Rakam-8` olarak tanındı).
+- Az görüntüyle öğretilen nesneler güvenilir tanınmayabilir.
+- Çizim tarzındaki bazı görüntüler karışabilir.
 - Rakam tanıma basılı rakamlar içindir; el yazısıyla eğitilmedi.
 - Baskın renk, karmaşık arka planlı fotoğraflarda yanıltıcı olabilir.
-- Eğitim başladıktan sonra iptal edilemez.
+- Eğitim başladıktan sonra iptal edilemez. Eğitim sırasında işlem önceliği düşürülür.
 - İlk eğitimde ML.NET, MobileNetV2 ağırlıklarını internetten indirir.
 - Yalnızca 64 bit Windows ve CPU ile denenmiştir.
 - Toplu tarama alt klasörlere inmez.
 - TensorFlow, Türkçe karakter içeren yollarda sorun çıkarabildiği için geçici eğitim dosyaları gerektiğinde `C:\ProgramData\YMH219ImageClassifier` altında oluşturulur ve eğitim sonunda silinir.
-- `Dataset/` ve eğitilen model depoya eklenmez; uygulamadan yeniden üretilir.
 
 ---
 
