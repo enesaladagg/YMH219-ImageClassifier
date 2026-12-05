@@ -44,6 +44,11 @@ public sealed class ToggleSwitch : CheckBox
         }
 
         g.FillEllipse(Brushes.White, track.X + 3 + _position * 18, track.Y + 3, 14, 14);
+        using (var edge = new Pen(Theme.Border))
+        {
+            g.DrawEllipse(edge, track.X + 3 + _position * 18, track.Y + 3, 14, 14);
+        }
+
         TextRenderer.DrawText(g, Text, Font, new Rectangle(48, 0, Width - 48, Height), Theme.Text,
             TextFormatFlags.VerticalCenter);
     }

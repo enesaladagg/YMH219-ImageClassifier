@@ -11,6 +11,7 @@ partial class MainForm
     private NeonButton tabRecognize;
     private NeonButton tabBatch;
     private NeonButton tabTrain;
+    private NeonButton buttonTheme;
     private Panel pageHost;
     private BusyOverlay overlay;
     private Toast toast;
@@ -75,6 +76,7 @@ partial class MainForm
         tabRecognize = new NeonButton();
         tabBatch = new NeonButton();
         tabTrain = new NeonButton();
+        buttonTheme = new NeonButton();
         pageHost = new Panel();
         overlay = new BusyOverlay();
         toast = new Toast();
@@ -129,10 +131,12 @@ partial class MainForm
         flowTabs.Dock = DockStyle.Top;
         flowTabs.AutoSize = true;
         flowTabs.Padding = new Padding(10, 8, 10, 4);
-        flowTabs.Controls.AddRange(new Control[] { tabRecognize, tabBatch, tabTrain });
+        flowTabs.Controls.AddRange(new Control[] { tabRecognize, tabBatch, tabTrain, buttonTheme });
         SetButton(tabRecognize, "Tanı", "", (_, _) => ShowPage(pageRecognize));
         SetButton(tabBatch, "Toplu Tarama", "", (_, _) => ShowPage(pageBatch));
         SetButton(tabTrain, "Öğret ve Eğit", "", (_, _) => ShowPage(pageTrain));
+        SetButton(buttonTheme, "Açık Mod", "", ButtonTheme_Click);
+        buttonTheme.Margin = new Padding(24, 3, 3, 3);
 
         pageHost.Dock = DockStyle.Fill;
         pageHost.Padding = new Padding(10, 4, 10, 10);
@@ -376,5 +380,12 @@ partial class MainForm
         gridResults.ColumnHeadersDefaultCellStyle.BackColor = Theme.Control;
         gridResults.ColumnHeadersDefaultCellStyle.ForeColor = Theme.Text;
         gridResults.ColumnHeadersDefaultCellStyle.SelectionBackColor = Theme.Control;
+
+        chartPanel.BackColor = Theme.Surface;
+        chartPanel.ForeColor = Theme.Text;
+        picturePreview.BackColor = Theme.SurfaceDeep;
+        buttonTheme.Text = Theme.IsLight ? "Koyu Mod" : "Açık Mod";
+        buttonTheme.Glyph = Theme.IsLight ? "" : "";
+        TitleBar.Apply(this);
     }
 }

@@ -74,7 +74,8 @@ Dataset/
 - CSV / JSON denetim raporu
 - Thread-safe tahmin motoru; yeniden eğitimde model uygulama kapanmadan yenilenir
 - Bozuk resim, boş veri seti, eksik veya bozuk model için Türkçe uyarılar
-- Sekmeli koyu tema; eğitim sırasında durum katmanı ve bitiş bildirimi
+- Sekmeli arayüz, açık ve koyu tema (seçim hatırlanır), temaya uyan başlık çubuğu
+- Eğitim sırasında durum katmanı ve bitiş bildirimi
 
 ## Proje Yapısı
 

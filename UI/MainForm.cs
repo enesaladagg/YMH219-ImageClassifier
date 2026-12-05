@@ -37,12 +37,12 @@ public partial class MainForm : Form
         labelDataset.Text = "Veri seti: " + _datasetDirectory;
 
         // Kaydırma çubukları koyu temaya uysun.
-        textLog.HandleCreated += (_, _) => _ = SetWindowTheme(textLog.Handle, "DarkMode_Explorer", null);
+        textLog.HandleCreated += (_, _) => ThemeScrollBar(textLog);
         gridResults.HandleCreated += (_, _) =>
         {
             foreach (var bar in gridResults.Controls.OfType<ScrollBar>())
             {
-                bar.HandleCreated += (_, _) => _ = SetWindowTheme(bar.Handle, "DarkMode_Explorer", null);
+                bar.HandleCreated += (_, _) => ThemeScrollBar(bar);
             }
         };
         ShowPage(pageRecognize);
@@ -50,6 +50,40 @@ public partial class MainForm : Form
 
     [System.Runtime.InteropServices.DllImport("uxtheme.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     private static extern int SetWindowTheme(IntPtr window, string appName, string? idList);
+
+    private static void ThemeScrollBar(Control control)
+    {
+        if (control.IsHandleCreated)
+        {
+            _ = SetWindowTheme(control.Handle, Theme.IsLight ? "Explorer" : "DarkMode_Explorer", null);
+        }
+    }
+
+    private void ButtonTheme_Click(object? sender, EventArgs e)
+    {
+        Theme.Toggle();
+        ApplyTheme();
+        ThemeScrollBar(textLog);
+        foreach (var bar in gridResults.Controls.OfType<ScrollBar>())
+        {
+            ThemeScrollBar(bar);
+        }
+
+        foreach (var thumbnail in flowHistory.Controls.OfType<PictureBox>())
+        {
+            thumbnail.BackColor = Theme.SurfaceDeep;
+        }
+
+        // Tabloda satıra özel verilen renkler de yeni temaya göre yenilenir.
+        for (var i = 0; i < gridResults.Rows.Count && i < _batchResults.Count; i++)
+        {
+            var summary = _batchResults[i];
+            gridResults.Rows[i].DefaultCellStyle.ForeColor =
+                !summary.IsSuccess ? Theme.Danger : summary.IsUncertain ? Theme.Warning : Color.Empty;
+        }
+
+        Invalidate(invalidateChildren: true);
+    }
 
     private void ShowPage(Control page)
     {
@@ -300,7 +334,7 @@ public partial class MainForm : Form
         var row = gridResults.Rows[index];
         if (!summary.IsSuccess)
         {
-            row.DefaultCellStyle.ForeColor = Color.Salmon;
+            row.DefaultCellStyle.ForeColor = Theme.Danger;
             row.Cells[columnFile.Index].ToolTipText = summary.ErrorMessage;
         }
         else if (summary.IsUncertain)

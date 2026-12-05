@@ -9,6 +9,8 @@ internal sealed class CategoryListForm : Form
     public CategoryListForm(IReadOnlyList<string> labels, IReadOnlyDictionary<string, int> samples)
     {
         Text = $"Tanınan Sınıflar ({labels.Count})";
+        BackColor = Theme.Surface;
+        TitleBar.Apply(this);
         Font = new Font("Segoe UI", 9F);
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;

@@ -107,7 +107,7 @@ public sealed class NeonButton : Button
         }
         else
         {
-            using var fill = new SolidBrush(Enabled ? Theme.Mix(Theme.Control, Color.FromArgb(55, 52, 108), _hover) : Theme.SurfaceDeep);
+            using var fill = new SolidBrush(Enabled ? Theme.Mix(Theme.Control, Theme.ControlHover, _hover) : Theme.SurfaceDeep);
             g.FillPath(fill, path);
         }
 
@@ -133,7 +133,7 @@ public sealed class NeonButton : Button
             g.DrawPath(focus, inner);
         }
 
-        var color = Enabled ? Theme.Text : Theme.Muted;
+        var color = !Enabled ? Theme.Muted : Primary ? Color.White : Theme.Text;
         var textSize = TextRenderer.MeasureText(Text, Font);
         var iconWidth = Glyph.Length > 0 ? textSize.Height + 6 : 0;
         var x = Math.Max(4, (Width - textSize.Width - iconWidth) / 2);

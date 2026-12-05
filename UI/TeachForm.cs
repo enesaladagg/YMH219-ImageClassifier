@@ -34,6 +34,7 @@ internal sealed class TeachForm : Form
         MinimumSize = new Size(560, 440);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Theme.Background;
+        TitleBar.Apply(this);
         ForeColor = Theme.Text;
         MinimizeBox = false;
         ShowInTaskbar = false;
